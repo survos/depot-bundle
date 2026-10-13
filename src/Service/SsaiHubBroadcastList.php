@@ -30,15 +30,15 @@ final class SsaiHubBroadcastList
             $urls[] = trim($url);
         }
 
-        $urls = array_values(array_unique(array_filter($urls, static fn(string $u): bool => $u !== '')));
+        $urls = array_values(array_unique(array_filter($urls, static fn (string $u): bool => '' !== $u)));
 
-        return array_map(static fn(string $u): string => rtrim($u, '/'), $urls);
+        return array_map(static fn (string $u): string => rtrim($u, '/'), $urls);
     }
 
     public function primary(): ?string
     {
         $url = trim((string) $this->primaryUrl);
 
-        return $url !== '' ? rtrim($url, '/') : null;
+        return '' !== $url ? rtrim($url, '/') : null;
     }
 }

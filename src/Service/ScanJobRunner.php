@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Survos\DepotBundle\Service;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Survos\DepotBundle\Message\RunScanJobMessage;
 use Survos\DepotBundle\Util\LabelSequencer;
 use Survos\DepotBundle\Util\ScanPaths;
-use Doctrine\ORM\EntityManagerInterface;
-use Survos\DepotBundle\Service\DepotIdentity;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -50,8 +49,8 @@ final readonly class ScanJobRunner
     {
         $this->run(
             [
-                'id'            => $message->jobId,
-                'intakeCode'    => $message->intakeCode,
+                'id' => $message->jobId,
+                'intakeCode' => $message->intakeCode,
                 'startingLabel' => $message->startingLabel,
             ],
             $message->tenantId,
@@ -77,11 +76,11 @@ final readonly class ScanJobRunner
         $waitingSince = null;
         $this->logger->info('starting label', ['jobId' => $jobId, 'startingLabel' => $accessionLabel, 'autoStopAfterSeconds' => $autoStopAfterSeconds]);
         $this->statusStore->update([
-            'jobId'      => $jobId,
+            'jobId' => $jobId,
             'intakeCode' => $intakeCode,
-            'status'     => 'active',
-            'lastError'  => null, // otherwise a past job's error lingers in /internal/status forever
-            'startedAt'  => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM),
+            'status' => 'active',
+            'lastError' => null, // otherwise a past job's error lingers in /internal/status forever
+            'startedAt' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM),
         ]);
 
         while (true) {
@@ -94,7 +93,7 @@ final readonly class ScanJobRunner
             // dead ssai (which will keep failing and still stop the job).
             $status = null;
             $lastStatusError = null;
-            for ($attempt = 1; $attempt <= 3; $attempt++) {
+            for ($attempt = 1; $attempt <= 3; ++$attempt) {
                 try {
                     $status = $this->ssaiScanJobHubService->status($jobId);
                     $lastStatusError = null;
@@ -109,7 +108,7 @@ final readonly class ScanJobRunner
                     }
                 }
             }
-            if ($lastStatusError !== null) {
+            if (null !== $lastStatusError) {
                 $this->logger->error('status check failed after retries, stopping', ['jobId' => $jobId, 'error' => $lastStatusError->getMessage()]);
                 $this->statusStore->update(['status' => 'error', 'lastError' => $lastStatusError->getMessage()]);
                 // Tell ssai depot gave up -- otherwise its own scan_job row
@@ -121,14 +120,16 @@ final readonly class ScanJobRunner
                     $this->ssaiScanJobHubService->fail($jobId, $lastStatusError->getMessage());
                 } catch (\Throwable) {
                 }
+
                 return;
             }
             $this->logger->debug('status check', ['jobId' => $jobId, 'status' => $status]);
 
-            if ($status !== 'active') {
+            if ('active' !== $status) {
                 $this->logger->info('job no longer active, stopping', ['jobId' => $jobId, 'status' => $status]);
                 $this->ssaiScanJobHubService->markStopped($jobId);
                 $this->statusStore->update(['status' => 'stopped']);
+
                 return;
             }
 
@@ -149,7 +150,7 @@ final readonly class ScanJobRunner
             try {
                 foreach ($this->scanService->scanDuplexBatchStream($outputDir, $feederWidthMm, $feederHeightMm, $sidesPerItem) as $pair) {
                     $waitingSince = null;
-                    $pairsThisBatch++;
+                    ++$pairsThisBatch;
 
                     // Raw hand-off first, before crop -- this IS the
                     // critical path (a lost scan is a lost scan). Pushed the
@@ -181,7 +182,7 @@ final readonly class ScanJobRunner
                         // path; failing to write a local index row must never lose a
                         // scan that ssai already has.
                         $discardable = $this->captureRecorder->record($tenant, $intakeCode, $accessionLabel, $sequence, $pair, 'scan-job', null, $sidesPerItem);
-                        if ($discardable !== null) {
+                        if (null !== $discardable) {
                             // Held until the crops below have run: they read both paths
                             // off disk, and deleting inline made every crop on a
                             // one-sided intake fail with "back_path not found".
@@ -191,6 +192,7 @@ final readonly class ScanJobRunner
                         $this->logger->error('ssai hand-off failed', ['jobId' => $jobId, 'sequence' => $sequence, 'error' => $e->getMessage()]);
                         $this->statusStore->update(['status' => 'failed', 'lastError' => $e->getMessage()]);
                         $this->ssaiScanJobHubService->fail($jobId, $e->getMessage());
+
                         return;
                     }
 
@@ -228,6 +230,7 @@ final readonly class ScanJobRunner
                         $this->logger->info('feeder idle for {idleSeconds}s, auto-stopping', ['jobId' => $jobId, 'idleSeconds' => $idleSeconds, 'autoStopAfterSeconds' => $autoStopAfterSeconds]);
                         $this->ssaiScanJobHubService->markStopped($jobId);
                         $this->statusStore->update(['status' => 'stopped']);
+
                         return;
                     }
 
@@ -245,6 +248,7 @@ final readonly class ScanJobRunner
                 $this->logger->error('scan failed', ['jobId' => $jobId, 'error' => $e->getMessage(), 'pairsIngestedBeforeFailure' => $pairsThisBatch]);
                 $this->statusStore->update(['status' => 'failed', 'lastError' => $e->getMessage()]);
                 $this->ssaiScanJobHubService->fail($jobId, $e->getMessage());
+
                 return;
             }
 
@@ -269,5 +273,4 @@ final readonly class ScanJobRunner
             }
         }
     }
-
 }

@@ -35,7 +35,7 @@ final class RescanDevicesController extends AbstractController
     #[Route('/internal/devices/rescan', name: 'internal_devices_rescan', methods: ['POST'])]
     public function __invoke(Request $request): JsonResponse
     {
-        if ($this->expectedToken === '' || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
+        if ('' === $this->expectedToken || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
             return new JsonResponse(['ok' => false, 'reason' => 'unauthorized'], 401);
         }
 
@@ -43,7 +43,7 @@ final class RescanDevicesController extends AbstractController
 
         // Queued, never run inline: a hub asking politely must not be able to block on
         // this station's USB bus.
-        $this->bus->dispatch(new RescanDevicesMessage($reason !== '' ? $reason : 'requested'));
+        $this->bus->dispatch(new RescanDevicesMessage('' !== $reason ? $reason : 'requested'));
 
         return new JsonResponse(['ok' => true, 'queued' => true], 202);
     }

@@ -29,15 +29,15 @@ final readonly class CropReportRunner
     {
         try {
             $result = $this->aiToolsService->autocropPair($frontPath, $backPath);
-            if ($result['ok'] === true) {
+            if (true === $result['ok']) {
                 $this->ssaiScanHubService->reportCrop($tenant, $intakeCode, $frontSequence, $result['rect'] ?? null, null, $result['analysis'] ?? null);
             } else {
-                $reason = 'No crop rect detected (' . ($result['reason'] ?? 'unknown') . ')';
+                $reason = 'No crop rect detected ('.($result['reason'] ?? 'unknown').')';
                 $this->logger->warning('crop failed', ['intakeCode' => $intakeCode, 'frontSequence' => $frontSequence, 'front' => $frontPath, 'reason' => $reason]);
                 $this->ssaiScanHubService->reportCrop($tenant, $intakeCode, $frontSequence, null, $reason, null);
             }
         } catch (\Throwable $e) {
-            $reason = 'Crop failed (is ai-tools running?): ' . $e->getMessage();
+            $reason = 'Crop failed (is ai-tools running?): '.$e->getMessage();
             $this->logger->warning('crop call failed', ['intakeCode' => $intakeCode, 'frontSequence' => $frontSequence, 'front' => $frontPath, 'error' => $e->getMessage()]);
             try {
                 $this->ssaiScanHubService->reportCrop($tenant, $intakeCode, $frontSequence, null, $reason, null);

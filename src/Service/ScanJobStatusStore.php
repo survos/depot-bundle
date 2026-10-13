@@ -74,6 +74,6 @@ final class ScanJobStatusStore
 
     private function path(): string
     {
-        return rtrim($this->projectDir, '/') . '/var/scan-job-status.json';
+        return rtrim($this->projectDir, '/').'/var/scan-job-status.json';
     }
 }

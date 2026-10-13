@@ -38,26 +38,26 @@ final class StatusController extends AbstractController
     #[Route('/internal/status', name: 'internal_status', methods: ['GET'])]
     public function __invoke(Request $request): JsonResponse
     {
-        if ($this->expectedToken === '' || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
+        if ('' === $this->expectedToken || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
             return new JsonResponse(['ok' => false, 'reason' => 'unauthorized'], 401);
         }
 
         $job = $this->statusStore->read();
 
         return new JsonResponse([
-            'ok'               => true,
-            'version'          => $this->gitCommit(),
-            'depotWebUptimeS'  => $this->depotWebUptimeSeconds(),
-            'scanner'          => $this->health->scannerSnapshot(),
-            'scanJobsQueued'   => $this->scanJobsTransport->getMessageCount(),
+            'ok' => true,
+            'version' => $this->gitCommit(),
+            'depotWebUptimeS' => $this->depotWebUptimeSeconds(),
+            'scanner' => $this->health->scannerSnapshot(),
+            'scanJobsQueued' => $this->scanJobsTransport->getMessageCount(),
             'scanWorkerActive' => $this->health->scanWorkerActive(),
-            'currentJob'       => [
-                'jobId'                => $job['jobId'] ?? null,
-                'intakeCode'           => $job['intakeCode'] ?? null,
-                'status'               => $job['status'] ?? null,
-                'lastError'            => $job['lastError'] ?? null,
-                'startedAt'            => $job['startedAt'] ?? null,
-                'lastActivityAt'       => $job['lastActivityAt'] ?? null,
+            'currentJob' => [
+                'jobId' => $job['jobId'] ?? null,
+                'intakeCode' => $job['intakeCode'] ?? null,
+                'status' => $job['status'] ?? null,
+                'lastError' => $job['lastError'] ?? null,
+                'startedAt' => $job['startedAt'] ?? null,
+                'lastActivityAt' => $job['lastActivityAt'] ?? null,
                 'lastSuccessfulScanAt' => $job['lastSuccessfulScanAt'] ?? null,
             ],
         ]);
@@ -69,7 +69,7 @@ final class StatusController extends AbstractController
             $process = new Process(['systemctl', '--user', 'show', 'depot-web.service', '--property=ActiveEnterTimestamp', '--value']);
             $process->run();
             $raw = trim($process->getOutput());
-            if ($raw === '' || $raw === 'n/a') {
+            if ('' === $raw || 'n/a' === $raw) {
                 return null;
             }
 
@@ -86,7 +86,7 @@ final class StatusController extends AbstractController
             $process->run();
             $commit = trim($process->getOutput());
 
-            return $commit !== '' ? $commit : null;
+            return '' !== $commit ? $commit : null;
         } catch (\Throwable) {
             return null;
         }

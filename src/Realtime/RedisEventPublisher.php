@@ -67,7 +67,7 @@ final class RedisEventPublisher implements EventPublisherInterface
      */
     private function recordPulse(string $type, bool $success, ?string $error): void
     {
-        if ($this->pulse === null) {
+        if (null === $this->pulse) {
             return;
         }
 

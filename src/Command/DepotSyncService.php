@@ -5,26 +5,26 @@ declare(strict_types=1);
 namespace Survos\DepotBundle\Command;
 
 use App\Repository\DeviceRepository;
+use Psr\Log\LoggerInterface;
+use Survos\DepotBundle\Message\RescanDevicesMessage;
 use Survos\DepotBundle\Realtime\Event\DepotHeartbeat;
 use Survos\DepotBundle\Realtime\EventPublisherInterface;
 use Survos\DepotBundle\Service\DepotHealthService;
 use Survos\DepotBundle\Service\DepotIdentity;
+use Survos\DepotBundle\Service\ScanJobStatusStore;
 use Survos\DepotBundle\Service\SsaiHubBroadcastList;
-use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpExceptionInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
-use Survos\DepotBundle\Service\ScanJobStatusStore;
-use Survos\DepotBundle\Message\RescanDevicesMessage;
-use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 use Symfony\Component\Process\Process;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * One class, two commands (method-level #[AsCommand], Symfony 8.1 -- see showcase/CONVENTIONS.md "Symfony commands") --
@@ -66,13 +66,12 @@ final class DepotSyncService
     }
 
     #[AsCommand('depot:heartbeat', 'Report this depot\'s presence to every configured ssai hub (and publish on the depot.events Redis channel)')]
-
     public function heartbeat(SymfonyStyle $io): int
     {
         $label = $this->identity->label();
 
         $url = trim((string) $this->publicUrl);
-        if ($url === '') {
+        if ('' === $url) {
             $this->logger->error('heartbeat skipped: APP_BASE_URL not set');
             $io->error('APP_BASE_URL is not set -- nothing to report as this depot\'s reachable URL.');
 
@@ -88,7 +87,7 @@ final class DepotSyncService
             'url' => $url,
             'tenants' => ['*'],
             'capabilities' => $capabilities,
-            'imgproxyUrl' => $imgproxyUrl !== '' ? $imgproxyUrl : null,
+            'imgproxyUrl' => '' !== $imgproxyUrl ? $imgproxyUrl : null,
             'aiToolsReachable' => $aiToolsReachable,
             // Everything below this line used to be reachable ONLY by tunnelling
             // into /internal/status with the station's token. That made the most
@@ -152,15 +151,15 @@ final class DepotSyncService
             $label,
             $accepted,
             $hubCount,
-            $hubCount === 1 ? '' : 's',
-            $capabilities === [] ? '(none detected)' : implode(', ', $capabilities),
+            1 === $hubCount ? '' : 's',
+            [] === $capabilities ? '(none detected)' : implode(', ', $capabilities),
             $aiToolsReachable ? 'reachable' : 'NOT reachable',
         ));
 
         // A heartbeat no hub accepted is a failure worth surfacing -- silence
         // here is what made this invisible for so long. Redis still got its
         // publish, so nothing is lost by reporting it.
-        return $accepted === 0 && $hubCount > 0 ? Command::FAILURE : Command::SUCCESS;
+        return 0 === $accepted && $hubCount > 0 ? Command::FAILURE : Command::SUCCESS;
     }
 
     /**
@@ -194,7 +193,7 @@ final class DepotSyncService
                         'json' => $payload,
                         'timeout' => 5.0,
                     ])
-                    : $this->httpClient->request('POST', $hubUrl . '/internal/depots/heartbeat', [
+                    : $this->httpClient->request('POST', $hubUrl.'/internal/depots/heartbeat', [
                         'json' => $payload,
                         'headers' => ['X-Internal-Token' => (string) $this->ssaiHubToken],
                         'timeout' => 5.0,
@@ -288,7 +287,7 @@ final class DepotSyncService
             $process = new Process(['scanimage', '-L'], timeout: 30);
             $process->run();
         } catch (\Throwable $e) {
-            $io->error('scanimage failed: ' . $e->getMessage());
+            $io->error('scanimage failed: '.$e->getMessage());
 
             return Command::FAILURE;
         }
@@ -304,7 +303,7 @@ final class DepotSyncService
             // Anchored, that line never matched and the first device on the bus was
             // silently invisible -- observed live, where it happened to be a webcam
             // and could just as easily have been the scanner.
-            if (preg_match('/device `([^\x27]+)\x27 is a (.+)$/', trim($line), $m) !== 1) {
+            if (1 !== preg_match('/device `([^\x27]+)\x27 is a (.+)$/', trim($line), $m)) {
                 continue;
             }
             [, $device, $model] = $m;
@@ -313,7 +312,7 @@ final class DepotSyncService
                 if (str_contains($model, $needle)) {
                     $this->deviceRepository->markSeen($device, $capability, $model);
                     $io->text(sprintf('Found %s (%s) -- %s', $model, $capability, $device));
-                    $found++;
+                    ++$found;
                     break;
                 }
             }
@@ -334,7 +333,7 @@ final class DepotSyncService
         // scanimage's ~20s enumeration off the fast path. heartbeat() reads
         // the cached result via DepotHealthService::aiToolsReachable().
         $aiToolsReachable = $this->health->refreshAiToolsHealth();
-        $io->text('ai-tools: ' . ($aiToolsReachable ? 'reachable' : 'NOT reachable'));
+        $io->text('ai-tools: '.($aiToolsReachable ? 'reachable' : 'NOT reachable'));
 
         return Command::SUCCESS;
     }
@@ -398,6 +397,6 @@ final class DepotSyncService
             return null;
         }
 
-        return new \DateTimeImmutable('@' . (time() - (int) $uptime));
+        return new \DateTimeImmutable('@'.(time() - (int) $uptime));
     }
 }

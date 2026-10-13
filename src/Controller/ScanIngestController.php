@@ -41,7 +41,7 @@ final class ScanIngestController extends AbstractController
     #[Route('/internal/scans', name: 'internal_scan_ingest', methods: ['POST'])]
     public function __invoke(Request $request): JsonResponse
     {
-        if ($this->expectedToken === '' || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
+        if ('' === $this->expectedToken || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
             return new JsonResponse(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 
@@ -52,7 +52,7 @@ final class ScanIngestController extends AbstractController
         $front = $request->files->get('front');
         $back = $request->files->get('back');
 
-        if ($tenantId === '' || $intakeCode === '' || !$front instanceof UploadedFile || !$back instanceof UploadedFile) {
+        if ('' === $tenantId || '' === $intakeCode || !$front instanceof UploadedFile || !$back instanceof UploadedFile) {
             return new JsonResponse(['ok' => false, 'error' => 'invalid_payload'], 400);
         }
 
@@ -100,16 +100,16 @@ final class ScanIngestController extends AbstractController
         string $side,
         ?array $analysis,
     ): Capture {
-        $stored = $this->captureStorage->store($file, $intakeCode . '-' . $accessionHint . '-' . $side);
+        $stored = $this->captureStorage->store($file, $intakeCode.'-'.$accessionHint.'-'.$side);
 
         $metadata = [
-            'source'     => 'storystation',
+            'source' => 'storystation',
             'intakeCode' => $intakeCode,
-            'accession'  => $accessionHint,
-            'sequence'   => $sequence,
-            'side'       => $side,
+            'accession' => $accessionHint,
+            'sequence' => $sequence,
+            'side' => $side,
         ];
-        if ($analysis !== null) {
+        if (null !== $analysis) {
             $metadata['analysis'] = $analysis;
         }
 

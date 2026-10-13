@@ -14,12 +14,12 @@ final class LabelSequencer
 {
     public static function next(string $label): string
     {
-        if (preg_match('/^(.*?)(\d+)$/', $label, $m) === 1) {
+        if (1 === preg_match('/^(.*?)(\d+)$/', $label, $m)) {
             $next = (string) ((int) $m[2] + 1);
 
-            return $m[1] . str_pad($next, \strlen($m[2]), '0', STR_PAD_LEFT);
+            return $m[1].str_pad($next, \strlen($m[2]), '0', STR_PAD_LEFT);
         }
 
-        return $label . '-2';
+        return $label.'-2';
     }
 }

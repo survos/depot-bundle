@@ -14,9 +14,9 @@ final class EventNameResolver
 {
     /**
      * @param array<class-string, string> $map the real catalog is bound
-     *   explicitly in SurvosDepotBundle::registerRealtimeEvents() -- the
-     *   default here only matters for unit tests constructing this
-     *   directly with fixtures.
+     *                                         explicitly in SurvosDepotBundle::registerRealtimeEvents() -- the
+     *                                         default here only matters for unit tests constructing this
+     *                                         directly with fixtures
      */
     public function __construct(
         private readonly array $map = [],
@@ -26,9 +26,6 @@ final class EventNameResolver
     public function resolve(object $event): string
     {
         return $this->map[$event::class]
-            ?? throw new \InvalidArgumentException(sprintf(
-                'No event name registered for "%s". Register it in SurvosDepotBundle\'s event catalog.',
-                $event::class,
-            ));
+            ?? throw new \InvalidArgumentException(sprintf('No event name registered for "%s". Register it in SurvosDepotBundle\'s event catalog.', $event::class));
     }
 }

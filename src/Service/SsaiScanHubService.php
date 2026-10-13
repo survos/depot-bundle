@@ -69,7 +69,7 @@ final class SsaiScanHubService
         // as "this sheet has one side" and consumes no sequence for a reverse.
         ?string $backPath = null,
     ): array {
-        if (!is_file($frontPath) || ($backPath !== null && !is_file($backPath))) {
+        if (!is_file($frontPath) || (null !== $backPath && !is_file($backPath))) {
             throw new \RuntimeException(sprintf('Cannot register scan files: %s, %s', $frontPath, $backPath ?? '(none)'));
         }
 
@@ -80,25 +80,25 @@ final class SsaiScanHubService
         // thumbnail (via this depot's own imgproxy, see Depot::fastThumbnailUrl())
         // immediately, without touching the bytes at all.
         [$frontWidth, $frontHeight] = self::dimensions($frontPath);
-        [$backWidth, $backHeight] = $backPath !== null ? self::dimensions($backPath) : [0, 0];
+        [$backWidth, $backHeight] = null !== $backPath ? self::dimensions($backPath) : [0, 0];
 
         $json = [
-            'tenantId'       => $tenantId,
-            'intakeCode'     => $intakeCode,
-            'accessionHint'  => $accessionHint,
-            'frontSequence'  => $frontSequence,
-            'frontFilename'  => basename($frontPath),
-            'backFilename'   => $backPath !== null ? basename($backPath) : null,
-            'frontWidth'     => $frontWidth,
-            'frontHeight'    => $frontHeight,
-            'backWidth'      => $backWidth,
-            'backHeight'     => $backHeight,
+            'tenantId' => $tenantId,
+            'intakeCode' => $intakeCode,
+            'accessionHint' => $accessionHint,
+            'frontSequence' => $frontSequence,
+            'frontFilename' => basename($frontPath),
+            'backFilename' => null !== $backPath ? basename($backPath) : null,
+            'frontWidth' => $frontWidth,
+            'frontHeight' => $frontHeight,
+            'backWidth' => $backWidth,
+            'backHeight' => $backHeight,
             // Lets ssai pull the bytes from THIS depot (via the Depot
             // registry) instead of falling back to Tenant::$edgeUrl's stale
             // naming convention -- the tenant's "default" depot and the one
             // that actually scanned this pair aren't necessarily the same
             // once more than one depot exists.
-            'depotLabel'     => $this->identity->label(),
+            'depotLabel' => $this->identity->label(),
         ];
 
         $response = $this->ssaiHub->request('POST', '/internal/scans', ['json' => $json]);
@@ -133,7 +133,7 @@ final class SsaiScanHubService
      * at "full page, cropping..." forever with nothing to retry it.
      *
      * @param array{center: array{0: float, 1: float}, size: array{0: float, 1: float}, angle: float}|null $rect
-     * @param array<string, mixed>|null $analysis ai-tools' analysis key, keyed 'front'/'back'
+     * @param array<string, mixed>|null                                                                    $analysis ai-tools' analysis key, keyed 'front'/'back'
      */
     public function reportCrop(
         string $tenantId,
@@ -143,22 +143,22 @@ final class SsaiScanHubService
         ?string $cropError,
         ?array $analysis,
     ): void {
-        $box = $rect !== null ? self::rectToBox($rect) : null;
+        $box = null !== $rect ? self::rectToBox($rect) : null;
 
         $json = [
-            'tenantId'       => $tenantId,
-            'intakeCode'     => $intakeCode,
-            'frontSequence'  => $frontSequence,
-            'frontCropRect'  => $box,
-            'backCropRect'   => $box, // same detected boundary reused for both sides, matching autocropPair()'s own pairing
+            'tenantId' => $tenantId,
+            'intakeCode' => $intakeCode,
+            'frontSequence' => $frontSequence,
+            'frontCropRect' => $box,
+            'backCropRect' => $box, // same detected boundary reused for both sides, matching autocropPair()'s own pairing
             'frontCropError' => $cropError,
-            'backCropError'  => $cropError,
-            'frontAnalysis'  => $analysis['front'] ?? null,
-            'backAnalysis'   => $analysis['back'] ?? null,
+            'backCropError' => $cropError,
+            'frontAnalysis' => $analysis['front'] ?? null,
+            'backAnalysis' => $analysis['back'] ?? null,
         ];
 
         $maxAttempts = 3;
-        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+        for ($attempt = 1; $attempt <= $maxAttempts; ++$attempt) {
             try {
                 $this->ssaiHub->request('POST', '/internal/scans/crop', ['json' => $json]);
                 break;
@@ -182,9 +182,9 @@ final class SsaiScanHubService
         [$w, $h] = $rect['size'];
 
         return [
-            'left'   => (int) round($cx - $w / 2),
-            'top'    => (int) round($cy - $h / 2),
-            'width'  => (int) round($w),
+            'left' => (int) round($cx - $w / 2),
+            'top' => (int) round($cy - $h / 2),
+            'width' => (int) round($w),
             'height' => (int) round($h),
         ];
     }
@@ -208,8 +208,8 @@ final class SsaiScanHubService
             }
 
             try {
-                $this->httpClient->request('POST', $hub . $path, [
-                    'json'    => $json,
+                $this->httpClient->request('POST', $hub.$path, [
+                    'json' => $json,
                     'headers' => ['X-Internal-Token' => (string) $this->token],
                     'timeout' => 5.0,
                 ]);

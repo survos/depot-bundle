@@ -38,7 +38,7 @@ final class ScanDeleteController extends AbstractController
     )]
     public function __invoke(Request $request, string $intakeCode): JsonResponse
     {
-        if ($this->expectedToken === '' || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
+        if ('' === $this->expectedToken || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
             return new JsonResponse(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 
@@ -54,8 +54,8 @@ final class ScanDeleteController extends AbstractController
         // page-*.jpg glob and then sat in the directory forever, invisible to both
         // this purge and to batch numbering. Found live 2026-08-20 purging
         // cheztac-0002: 15 pages deleted, page-016.jpg.part left behind.
-        $files = glob(rtrim($dir, '/') . '/page-*.{jpg,png,tif,pnm,pdf}', \GLOB_BRACE) ?: [];
-        $files = array_merge($files, glob(rtrim($dir, '/') . '/page-*.part') ?: []);
+        $files = glob(rtrim($dir, '/').'/page-*.{jpg,png,tif,pnm,pdf}', \GLOB_BRACE) ?: [];
+        $files = array_merge($files, glob(rtrim($dir, '/').'/page-*.part') ?: []);
         (new Filesystem())->remove($files);
 
         return new JsonResponse(['ok' => true, 'deleted' => \count($files)]);

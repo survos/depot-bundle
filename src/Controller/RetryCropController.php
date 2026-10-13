@@ -41,7 +41,7 @@ final class RetryCropController extends AbstractController
     )]
     public function __invoke(Request $request, string $intakeCode): JsonResponse
     {
-        if ($this->expectedToken === '' || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
+        if ('' === $this->expectedToken || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
             return new JsonResponse(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 
@@ -55,13 +55,13 @@ final class RetryCropController extends AbstractController
         $frontFilename = (string) ($body['frontFilename'] ?? '');
         $backFilename = (string) ($body['backFilename'] ?? '');
 
-        if ($tenantId === '' || $frontSequence <= 0 || $frontFilename === '' || $backFilename === '') {
+        if ('' === $tenantId || $frontSequence <= 0 || '' === $frontFilename || '' === $backFilename) {
             return new JsonResponse(['ok' => false, 'error' => 'missing tenantId/frontSequence/frontFilename/backFilename'], 400);
         }
 
         $dir = ScanPaths::outputDir($this->projectDir, $this->filesDataDir, $intakeCode);
-        $frontPath = rtrim($dir, '/') . '/' . basename($frontFilename);
-        $backPath = rtrim($dir, '/') . '/' . basename($backFilename);
+        $frontPath = rtrim($dir, '/').'/'.basename($frontFilename);
+        $backPath = rtrim($dir, '/').'/'.basename($backFilename);
 
         if (!is_file($frontPath) || !is_file($backPath)) {
             return new JsonResponse(['ok' => false, 'error' => 'scan files no longer on disk (purged?)'], 404);

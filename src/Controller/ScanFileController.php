@@ -44,17 +44,17 @@ final class ScanFileController extends AbstractController
     )]
     public function __invoke(Request $request, string $intakeCode, string $filename): Response
     {
-        if ($this->expectedToken === '' || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
+        if ('' === $this->expectedToken || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
             return new Response('unauthorized', 401);
         }
 
         // The route requirements above already restrict both segments to
         // \w/./- (no slashes), but outputDir()'s realpath check is the real
         // guard against escaping the intake's own scan directory.
-        $path = ScanPaths::outputDir($this->projectDir, $this->filesDataDir, $intakeCode) . '/' . $filename;
+        $path = ScanPaths::outputDir($this->projectDir, $this->filesDataDir, $intakeCode).'/'.$filename;
         $real = realpath($path);
         $baseReal = realpath(ScanPaths::outputDir($this->projectDir, $this->filesDataDir, $intakeCode));
-        if ($real === false || $baseReal === false || !str_starts_with($real, $baseReal) || !is_file($real)) {
+        if (false === $real || false === $baseReal || !str_starts_with($real, $baseReal) || !is_file($real)) {
             throw $this->createNotFoundException(sprintf('Scan file not found: %s/%s', $intakeCode, $filename));
         }
 

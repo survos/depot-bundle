@@ -16,8 +16,8 @@ final class ScanPaths
     {
         $base = str_starts_with($filesDataDir, '/')
             ? rtrim($filesDataDir, '/')
-            : rtrim($projectDir, '/') . '/' . trim($filesDataDir, '/');
+            : rtrim($projectDir, '/').'/'.trim($filesDataDir, '/');
 
-        return $base . '/scans/' . $intakeCode;
+        return $base.'/scans/'.$intakeCode;
     }
 }

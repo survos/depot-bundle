@@ -35,11 +35,7 @@ final class EventPublisherFactory
         }
 
         if ('' === trim($nodeId)) {
-            throw new \LogicException(
-                'survos_depot: events.node_id must be set whenever events.enabled is true and events.dsn is '
-                . 'non-empty -- every published envelope needs a source. Set it in '
-                . "config/packages/survos_depot.yaml, e.g. node_id: '%env(DEPOT_NODE_ID)%'.",
-            );
+            throw new \LogicException('survos_depot: events.node_id must be set whenever events.enabled is true and events.dsn is non-empty -- every published envelope needs a source. Set it in '."config/packages/survos_depot.yaml, e.g. node_id: '%env(DEPOT_NODE_ID)%'.");
         }
 
         return new RedisEventPublisher(

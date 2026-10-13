@@ -56,16 +56,16 @@ final class AiToolsService
         // .jpg-suffixed sibling instead, which tempnam() never created.
         $frontTemp = tempnam(sys_get_temp_dir(), 'ai-tools-crop-');
         $backTemp = tempnam(sys_get_temp_dir(), 'ai-tools-crop-');
-        $frontOut = $frontTemp . '.jpg';
-        $backOut = $backTemp . '.jpg';
+        $frontOut = $frontTemp.'.jpg';
+        $backOut = $backTemp.'.jpg';
 
         try {
             $response = $this->aiTools->request('POST', '/analyze/autocrop-pair', [
                 'json' => [
                     'front_path' => $frontPath,
-                    'back_path'  => $backPath,
-                    'front_out'  => $frontOut,
-                    'back_out'   => $backOut,
+                    'back_path' => $backPath,
+                    'front_out' => $frontOut,
+                    'back_out' => $backOut,
                 ],
             ]);
 
@@ -77,7 +77,7 @@ final class AiToolsService
             return $data;
         } finally {
             foreach ([$frontTemp, $backTemp, $frontOut, $backOut] as $path) {
-                if ($path !== false) {
+                if (false !== $path) {
                     @unlink($path);
                 }
             }

@@ -35,7 +35,7 @@ final class ScanJobTriggerController extends AbstractController
     #[Route('/internal/scan-jobs/trigger', name: 'internal_scan_job_trigger', methods: ['POST'])]
     public function __invoke(Request $request): JsonResponse
     {
-        if ($this->expectedToken === '' || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
+        if ('' === $this->expectedToken || $request->headers->get('X-Internal-Token') !== $this->expectedToken) {
             return new JsonResponse(['ok' => false, 'reason' => 'unauthorized'], 401);
         }
 
@@ -48,19 +48,19 @@ final class ScanJobTriggerController extends AbstractController
         $tenantId = $payload['tenantId'] ?? null;
         $intakeCode = $payload['intakeCode'] ?? null;
 
-        if (!\is_int($jobId) || !\is_string($tenantId) || $tenantId === '' || !\is_string($intakeCode) || $intakeCode === '') {
+        if (!\is_int($jobId) || !\is_string($tenantId) || '' === $tenantId || !\is_string($intakeCode) || '' === $intakeCode) {
             return new JsonResponse(['ok' => false, 'reason' => 'invalid_payload'], 400);
         }
 
         $startingLabel = $payload['startingLabel'] ?? null;
-        if ($startingLabel !== null && !\is_string($startingLabel)) {
+        if (null !== $startingLabel && !\is_string($startingLabel)) {
             return new JsonResponse(['ok' => false, 'reason' => 'invalid_payload'], 400);
         }
 
         $sides = (int) ($payload['sidesPerItem'] ?? 2);
-        $sides = $sides === 1 ? 1 : 2;
+        $sides = 1 === $sides ? 1 : 2;
 
-        $width  = isset($payload['feederWidthMm'])  ? (int) $payload['feederWidthMm']  : 0;
+        $width = isset($payload['feederWidthMm']) ? (int) $payload['feederWidthMm'] : 0;
         $height = isset($payload['feederHeightMm']) ? (int) $payload['feederHeightMm'] : 0;
 
         $this->messageBus->dispatch(new RunScanJobMessage(

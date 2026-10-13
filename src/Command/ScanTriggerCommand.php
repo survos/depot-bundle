@@ -44,23 +44,25 @@ final readonly class ScanTriggerCommand
     ): int {
         if (!\in_array($target, ['ssai', 'mediary'], true)) {
             $io->error('--target must be one of: ssai, mediary.');
+
             return Command::INVALID;
         }
 
-        $io->title(sprintf('Scanning intake "%s"', $intakeCode) . ($fakeScan ? ' (fake scan — no hardware)' : ''));
+        $io->title(sprintf('Scanning intake "%s"', $intakeCode).($fakeScan ? ' (fake scan — no hardware)' : ''));
 
-        if ($target === 'ssai') {
+        if ('ssai' === $target) {
             try {
                 $result = $this->scanTriggerService->trigger($intakeCode, $startingAccession, $tenant, $crop, $fakeScan);
             } catch (\Throwable $e) {
                 $io->error($e->getMessage());
+
                 return Command::FAILURE;
             }
 
             $io->text(sprintf('Scanned %d photo(s) (%d sides).', $result['ingested'], $result['ingested'] * 2));
 
             $io->table(['accession', 'front', 'back'], array_map(
-                static fn(array $p) => [$p['accession'], $p['front'], $p['back']],
+                static fn (array $p) => [$p['accession'], $p['front'], $p['back']],
                 $result['pairs'],
             ));
 
@@ -76,7 +78,8 @@ final readonly class ScanTriggerCommand
                 ? $this->scanService->pairExistingScans($outputDir)
                 : $this->scanService->scanDuplexBatch($outputDir);
         } catch (\Throwable $e) {
-            $io->error('Scan failed: ' . $e->getMessage());
+            $io->error('Scan failed: '.$e->getMessage());
+
             return Command::FAILURE;
         }
 
@@ -86,7 +89,7 @@ final readonly class ScanTriggerCommand
             foreach ($pairs as $pair) {
                 try {
                     $cropResult = $this->aiToolsService->autocropPair($pair['front'], $pair['back']);
-                    if ($cropResult['ok'] !== true) {
+                    if (true !== $cropResult['ok']) {
                         $io->note(sprintf(
                             'No crop for %s (%s) — kept full scan-bed image.',
                             basename($pair['front']),
@@ -110,9 +113,9 @@ final readonly class ScanTriggerCommand
         $sequence = 1;
         foreach ($pairs as $pair) {
             $withAccessions[] = [
-                'front'         => $pair['front'],
-                'back'          => $pair['back'],
-                'accession'     => $accession,
+                'front' => $pair['front'],
+                'back' => $pair['back'],
+                'accession' => $accession,
                 'frontSequence' => $sequence,
             ];
             $accession = LabelSequencer::next($accession);
@@ -120,20 +123,21 @@ final readonly class ScanTriggerCommand
         }
 
         $io->table(['accession', 'front', 'back'], array_map(
-            static fn(array $p) => [$p['accession'], basename($p['front']), basename($p['back'])],
+            static fn (array $p) => [$p['accession'], basename($p['front']), basename($p['back'])],
             $withAccessions,
         ));
 
-        $withUrls = array_map(fn(array $p) => [
-            'front'     => $this->toPublicUrl($p['front']),
-            'back'      => $this->toPublicUrl($p['back']),
+        $withUrls = array_map(fn (array $p) => [
+            'front' => $this->toPublicUrl($p['front']),
+            'back' => $this->toPublicUrl($p['back']),
             'accession' => $p['accession'],
         ], $withAccessions);
 
         try {
             $result = $this->mediaryService->ensureScanAssets($client, $intakeCode, $withUrls, $sync);
         } catch (\Throwable $e) {
-            $io->error('Mediary hand-off failed (images remain on disk at ' . $outputDir . '): ' . $e->getMessage());
+            $io->error('Mediary hand-off failed (images remain on disk at '.$outputDir.'): '.$e->getMessage());
+
             return Command::FAILURE;
         }
 
@@ -154,11 +158,11 @@ final readonly class ScanTriggerCommand
      */
     private function toPublicUrl(string $absolutePath): string
     {
-        $publicRoot = rtrim($this->projectDir, '/') . '/public/';
+        $publicRoot = rtrim($this->projectDir, '/').'/public/';
         $relative = str_starts_with($absolutePath, $publicRoot)
             ? substr($absolutePath, \strlen($publicRoot))
             : basename($absolutePath);
 
-        return rtrim($this->appBaseUrl, '/') . '/' . $relative;
+        return rtrim($this->appBaseUrl, '/').'/'.$relative;
     }
 }

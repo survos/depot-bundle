@@ -65,17 +65,13 @@ final readonly class ScanTriggerService
                 try {
                     $cropResult = $this->aiToolsService->autocropPair($pair['front'], $pair['back'] ?? null);
                 } catch (\Throwable $e) {
-                    throw new \RuntimeException('Crop failed (is ai-tools running?): ' . $e->getMessage(), previous: $e);
+                    throw new \RuntimeException('Crop failed (is ai-tools running?): '.$e->getMessage(), previous: $e);
                 }
-                if ($cropResult['ok'] !== true) {
-                    throw new \RuntimeException(sprintf(
-                        'No crop rect detected for %s (%s)',
-                        basename($pair['front']),
-                        $cropResult['reason'] ?? 'unknown',
-                    ));
+                if (true !== $cropResult['ok']) {
+                    throw new \RuntimeException(sprintf('No crop rect detected for %s (%s)', basename($pair['front']), $cropResult['reason'] ?? 'unknown'));
                 }
                 $analysis = $cropResult['analysis'] ?? null;
-                $rect     = $cropResult['rect'] ?? null;
+                $rect = $cropResult['rect'] ?? null;
             }
 
             $this->ssaiScanHubService->ingestPair(
@@ -122,8 +118,8 @@ final readonly class ScanTriggerService
 
             $result[] = [
                 'accession' => $accession,
-                'front'     => basename($pair['front']),
-                'back'      => basename($pair['back']),
+                'front' => basename($pair['front']),
+                'back' => basename($pair['back']),
             ];
 
             $accession = LabelSequencer::next($accession);

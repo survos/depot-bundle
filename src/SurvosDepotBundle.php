@@ -56,10 +56,10 @@ final class SurvosDepotBundle extends AbstractSurvosBundle
             ->booleanNode('appliance_enabled')->defaultTrue()
                 ->info(
                     'Scan-appliance orchestration (Command/Controller/Service -- ScanJobRunner, '
-                    . 'ScanIngestController, etc.), all coupled to depot\'s own App\Entity\Capture / '
-                    . 'App\Workflow\CaptureWFDefinition. False for any app that only wants Realtime/ '
-                    . '(e.g. ssai) -- those classes reference types that do not exist outside depot '
-                    . 'itself and fail container compilation if registered elsewhere.',
+                    .'ScanIngestController, etc.), all coupled to depot\'s own App\Entity\Capture / '
+                    .'App\Workflow\CaptureWFDefinition. False for any app that only wants Realtime/ '
+                    .'(e.g. ssai) -- those classes reference types that do not exist outside depot '
+                    .'itself and fail container compilation if registered elsewhere.',
                 )
             ->end()
         ;
@@ -119,12 +119,12 @@ final class SurvosDepotBundle extends AbstractSurvosBundle
             // relevant service (#[AsMessageHandler] is pure-attribute in modern
             // Symfony, independent of class location). Message/ and Util/ are
             // plain DTOs/static helpers, not services.
-            $namespace = (new \ReflectionClass($this))->getNamespaceName() . '\\';
-            $serviceDir = $this->bundleRootPath() . '/src/Service/';
+            $namespace = (new \ReflectionClass($this))->getNamespaceName().'\\';
+            $serviceDir = $this->bundleRootPath().'/src/Service/';
             if (is_dir($serviceDir)) {
                 $container->services()
                     ->defaults()->autowire()->autoconfigure()
-                    ->load($namespace . 'Service\\', $serviceDir);
+                    ->load($namespace.'Service\\', $serviceDir);
             }
         }
 

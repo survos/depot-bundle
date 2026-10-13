@@ -98,7 +98,7 @@ final class ScanService
      */
     private function sourceFor(int $sidesPerItem): string
     {
-        if ($sidesPerItem !== 1) {
+        if (1 !== $sidesPerItem) {
             return $this->source;
         }
 
@@ -110,7 +110,7 @@ final class ScanService
 
     private function acquireArea(?int $widthMm = null, ?int $heightMm = null): array
     {
-        $mm = $widthMm !== null && $widthMm > 0
+        $mm = null !== $widthMm && $widthMm > 0
             ? (float) $widthMm
             : (float) trim((string) $this->feederWidthMm);
 
@@ -125,7 +125,7 @@ final class ScanService
         // wide, but it is loose: a 3.5x5 fed landscape is 127 x 89mm, so the square
         // digitises 38mm of bare bed on every sheet, roughly a third of the pixels,
         // transferred over USB and then cropped away downstream.
-        $height = $heightMm !== null && $heightMm > 0 ? (float) $heightMm : $mm;
+        $height = null !== $heightMm && $heightMm > 0 ? (float) $heightMm : $mm;
 
         // Clamped to the bed. -x is limited to 215.9mm and -y to 393.7mm on the FF-680W;
         // asking for more is an error, not a bigger scan.
@@ -140,7 +140,7 @@ final class ScanService
     {
         $format = strtolower(trim((string) $this->formatOverride));
 
-        return $format !== '' ? $format : 'jpeg';
+        return '' !== $format ? $format : 'jpeg';
     }
 
     /**
@@ -153,10 +153,10 @@ final class ScanService
     private function extension(): string
     {
         return match ($this->format()) {
-            'png'  => 'png',
+            'png' => 'png',
             'tiff' => 'tif',
-            'pnm'  => 'pnm',
-            'pdf'  => 'pdf',
+            'pnm' => 'pnm',
+            'pdf' => 'pdf',
             default => 'jpg',
         };
     }
@@ -172,7 +172,7 @@ final class ScanService
      */
     private function pageFiles(string $outputDir): array
     {
-        $files = glob(rtrim($outputDir, '/') . '/page-*.{jpg,png,tif,pnm,pdf}', \GLOB_BRACE) ?: [];
+        $files = glob(rtrim($outputDir, '/').'/page-*.{jpg,png,tif,pnm,pdf}', \GLOB_BRACE) ?: [];
         sort($files);
 
         return array_values($files);
@@ -203,8 +203,8 @@ final class ScanService
             throw new \RuntimeException(sprintf('Failed to create scan output directory: %s', $outputDir));
         }
 
-        $device = $this->configuredDevice !== '' ? $this->configuredDevice : $this->discoverFastFotoDevice();
-        $pattern = rtrim($outputDir, '/') . '/page-%03d.' . $this->extension();
+        $device = '' !== $this->configuredDevice ? $this->configuredDevice : $this->discoverFastFotoDevice();
+        $pattern = rtrim($outputDir, '/').'/page-%03d.'.$this->extension();
 
         // scanimage's own batch numbering always restarts at 1 unless told
         // otherwise -- an intake normally spans several reload-the-feeder
@@ -229,10 +229,10 @@ final class ScanService
                 '--source', $this->sourceFor($sidesPerItem),
                 '--mode', $this->mode,
                 '--resolution', $this->resolution,
-                '--format=' . $this->format(),
+                '--format='.$this->format(),
                 ...$this->acquireArea($widthMm, $heightMm),
-                '--batch=' . $pattern,
-                '--batch-start=' . $batchStart,
+                '--batch='.$pattern,
+                '--batch-start='.$batchStart,
             ], timeout: 300))->mustRun();
         } catch (ProcessFailedException $e) {
             if (str_contains($e->getProcess()->getErrorOutput(), 'Document feeder out of documents')) {
@@ -249,11 +249,11 @@ final class ScanService
         // numbers.
         $files = array_values(array_filter(
             $this->pageFiles($outputDir),
-            static fn(string $f): bool => self::pageNumber($f) >= $batchStart,
+            static fn (string $f): bool => self::pageNumber($f) >= $batchStart,
         ));
         sort($files);
 
-        if ($files === []) {
+        if ([] === $files) {
             throw new \RuntimeException('Scan produced no output files — check that paper is loaded in the feeder.');
         }
 
@@ -288,8 +288,8 @@ final class ScanService
             throw new \RuntimeException(sprintf('Failed to create scan output directory: %s', $outputDir));
         }
 
-        $device = $this->configuredDevice !== '' ? $this->configuredDevice : $this->discoverFastFotoDevice();
-        $pattern = rtrim($outputDir, '/') . '/page-%03d.' . $this->extension();
+        $device = '' !== $this->configuredDevice ? $this->configuredDevice : $this->discoverFastFotoDevice();
+        $pattern = rtrim($outputDir, '/').'/page-%03d.'.$this->extension();
         $batchStart = $this->nextBatchStart($outputDir);
 
         $process = new Process([
@@ -298,10 +298,10 @@ final class ScanService
             '--source', $this->sourceFor($sidesPerItem),
             '--mode', $this->mode,
             '--resolution', $this->resolution,
-            '--format=' . $this->format(),
+            '--format='.$this->format(),
             ...$this->acquireArea($widthMm, $heightMm),
-            '--batch=' . $pattern,
-            '--batch-start=' . $batchStart,
+            '--batch='.$pattern,
+            '--batch-start='.$batchStart,
         ], timeout: 300);
         $process->start();
 
@@ -312,7 +312,7 @@ final class ScanService
         while ($process->isRunning()) {
             usleep(300_000);
             foreach ($this->collectStablePairs($outputDir, $nextExpected, $pendingSingle) as $pair) {
-                $yielded++;
+                ++$yielded;
                 yield $pair;
             }
         }
@@ -320,14 +320,14 @@ final class ScanService
         // scanimage may have written its last page(s) between the final
         // poll above and the process actually exiting -- one more pass.
         foreach ($this->collectStablePairs($outputDir, $nextExpected, $pendingSingle) as $pair) {
-            $yielded++;
+            ++$yielded;
             yield $pair;
         }
 
         if (!$process->isSuccessful()) {
             $errorOutput = $process->getErrorOutput();
             if (str_contains($errorOutput, 'Document feeder out of documents')) {
-                if ($yielded === 0) {
+                if (0 === $yielded) {
                     throw new \RuntimeException('No paper loaded — load photos in the feeder and try again.');
                 }
 
@@ -351,12 +351,12 @@ final class ScanService
     private function collectStablePairs(string $outputDir, int &$nextExpected, ?string &$pendingSingle): \Generator
     {
         while (true) {
-            $file = rtrim($outputDir, '/') . '/' . sprintf('page-%03d.%s', $nextExpected, $this->extension());
+            $file = rtrim($outputDir, '/').'/'.sprintf('page-%03d.%s', $nextExpected, $this->extension());
             if (!is_file($file) || !self::isFileStable($file)) {
                 return;
             }
 
-            if ($pendingSingle === null) {
+            if (null === $pendingSingle) {
                 $pendingSingle = $file;
             } else {
                 // Which of the two is the photo depends on feeder loading --
@@ -365,7 +365,7 @@ final class ScanService
                 $pendingSingle = null;
             }
 
-            $nextExpected++;
+            ++$nextExpected;
         }
     }
 
@@ -373,14 +373,14 @@ final class ScanService
     private static function isFileStable(string $path): bool
     {
         $size1 = @filesize($path);
-        if ($size1 === false) {
+        if (false === $size1) {
             return false;
         }
         usleep(100_000);
         clearstatcache(true, $path);
         $size2 = @filesize($path);
 
-        return $size2 !== false && $size1 === $size2;
+        return false !== $size2 && $size1 === $size2;
     }
 
     private function nextBatchStart(string $outputDir): int
@@ -410,7 +410,7 @@ final class ScanService
     {
         $files = $this->pageFiles($outputDir);
 
-        if ($files === []) {
+        if ([] === $files) {
             throw new \RuntimeException(sprintf('No page-* image files found in %s.', $outputDir));
         }
 
@@ -419,6 +419,7 @@ final class ScanService
 
     /**
      * @param list<string> $files
+     *
      * @return list<array{front: string, back: string}>
      */
     private function pairFiles(array $files, int $sidesPerItem = 2): array
@@ -426,15 +427,12 @@ final class ScanService
         // Simplex: one file per sheet, so there is nothing to pair and an odd count is
         // normal rather than a misfeed. The back is null all the way through, which is
         // what tells the hub this sheet has one side.
-        if ($sidesPerItem === 1) {
+        if (1 === $sidesPerItem) {
             return array_map(static fn (string $file): array => ['front' => $file, 'back' => null], $files);
         }
 
-        if (\count($files) % 2 !== 0) {
-            throw new \RuntimeException(sprintf(
-                'Expected an even number of duplex pages, got %d — a page may have jammed or misfed.',
-                \count($files),
-            ));
+        if (0 !== \count($files) % 2) {
+            throw new \RuntimeException(sprintf('Expected an even number of duplex pages, got %d — a page may have jammed or misfed.', \count($files)));
         }
 
         $pairs = [];
@@ -464,7 +462,7 @@ final class ScanService
         // this way a station with only a network path still works instead of failing.
         $candidates = [];
         foreach (explode("\n", $process->getOutput()) as $line) {
-            if (str_contains($line, 'FF-680W') && preg_match('/device `([^\x27]+)\x27/', $line, $m) === 1) {
+            if (str_contains($line, 'FF-680W') && 1 === preg_match('/device `([^\x27]+)\x27/', $line, $m)) {
                 $candidates[] = $m[1];
             }
         }
@@ -475,7 +473,7 @@ final class ScanService
             }
         }
 
-        if ($candidates !== []) {
+        if ([] !== $candidates) {
             $this->logger?->warning('No USB path to the FF-680W; falling back to {device}. Expect a much slower scan.', ['device' => $candidates[0]]);
 
             return $candidates[0];

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Survos\DepotBundle\Command;
 
+use Psr\Log\LoggerInterface;
 use Survos\DepotBundle\Service\ScanJobRunner;
 use Survos\DepotBundle\Service\SsaiScanJobHubService;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
@@ -51,7 +51,7 @@ final readonly class PollScanJobsCommand
                 $job = $this->ssaiScanJobHubService->claimOne($tenant, $depotId);
             } catch (\Throwable $e) {
                 $this->logger->error('claim request failed', ['error' => $e->getMessage()]);
-                $io->error('Failed to reach ssai: ' . $e->getMessage());
+                $io->error('Failed to reach ssai: '.$e->getMessage());
                 if (!$loop) {
                     return Command::FAILURE;
                 }
@@ -59,7 +59,7 @@ final readonly class PollScanJobsCommand
                 continue;
             }
 
-            if ($job === null) {
+            if (null === $job) {
                 $io->comment('No pending scan job.');
                 if (!$loop) {
                     return Command::SUCCESS;

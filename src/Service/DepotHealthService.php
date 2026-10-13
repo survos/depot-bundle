@@ -7,12 +7,12 @@ namespace Survos\DepotBundle\Service;
 use App\Entity\Device;
 use App\Repository\DeviceRepository;
 use Psr\Cache\CacheItemPoolInterface;
+use Survos\DepotBundle\Protocol\DepotProtocol;
 use Survos\DepotBundle\Realtime\RedisEventPublisher;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Process\Process;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
-use Survos\DepotBundle\Protocol\DepotProtocol;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -99,7 +99,7 @@ final class DepotHealthService
      */
     public function feederDetected(): bool
     {
-        return $this->freshSheetFedDevice() !== null;
+        return null !== $this->freshSheetFedDevice();
     }
 
     private function freshSheetFedDevice(): ?Device
@@ -139,14 +139,14 @@ final class DepotHealthService
                 'device' => $device->device,
                 'model' => $device->model,
                 'capability' => $device->capability,
-                'sheetFed' => $sheetFed !== null && $device->device === $sheetFed->device,
+                'sheetFed' => null !== $sheetFed && $device->device === $sheetFed->device,
                 'detectedAt' => $device->detectedAt->format(\DateTimeInterface::ATOM),
             ];
         }
 
         return [
             'detected' => $this->scannerDetected(),
-            'feeder' => $sheetFed !== null,
+            'feeder' => null !== $sheetFed,
             'probedAt' => $this->lastProbeAt()?->format(\DateTimeInterface::ATOM),
             'devices' => $devices,
         ];
@@ -174,7 +174,7 @@ final class DepotHealthService
     {
         $device = trim((string) $this->zebraUsbDevice);
 
-        return $device !== '' && file_exists($device);
+        return '' !== $device && file_exists($device);
     }
 
     /**
@@ -243,8 +243,8 @@ final class DepotHealthService
         }
 
         return [
-            'configured' => $dsn !== '',
-            'reachable' => $dsn !== '' && $this->pingRedis($dsn),
+            'configured' => '' !== $dsn,
+            'reachable' => '' !== $dsn && $this->pingRedis($dsn),
             'lastPulse' => $lastPulse,
         ];
     }
@@ -254,7 +254,7 @@ final class DepotHealthService
         try {
             $redis = RedisAdapter::createConnection($dsn, ['timeout' => 1.0]);
 
-            return $redis instanceof \Redis && $redis->ping() !== false;
+            return $redis instanceof \Redis && false !== $redis->ping();
         } catch (\Throwable) {
             return false;
         }
@@ -302,14 +302,14 @@ final class DepotHealthService
         }
 
         $inSync = null;
-        if ($sharedDir !== null && $remoteDir !== null) {
+        if (null !== $sharedDir && null !== $remoteDir) {
             $inSync = rtrim($sharedDir, '/') === rtrim($remoteDir, '/')
-                && (null === $remoteVersion || $remoteVersion === DepotProtocol::VERSION);
+                && (null === $remoteVersion || DepotProtocol::VERSION === $remoteVersion);
         }
 
         return [
             'sharedDir' => $sharedDir,
-            'sharedDirExists' => $sharedDir !== null && is_dir($sharedDir),
+            'sharedDirExists' => null !== $sharedDir && is_dir($sharedDir),
             'protocolVersion' => DepotProtocol::VERSION,
             'aiToolsSharedDir' => $remoteDir,
             'aiToolsProtocolVersion' => $remoteVersion,
@@ -348,7 +348,7 @@ final class DepotHealthService
     {
         $item = $this->cache->getItem(self::AI_TOOLS_HEALTH_CACHE_KEY);
 
-        return $item->isHit() && $item->get() === true;
+        return $item->isHit() && true === $item->get();
     }
 
     /**
@@ -395,7 +395,7 @@ final class DepotHealthService
     private function pingService(?string $url, HttpClientInterface $client, string $path): array
     {
         $url = trim((string) $url);
-        if ($url === '') {
+        if ('' === $url) {
             return ['configured' => false, 'url' => null, 'reachable' => false];
         }
 
@@ -420,7 +420,7 @@ final class DepotHealthService
     private function pingUrlWithToken(string $url, string $path): bool
     {
         try {
-            $this->httpClient->request('GET', $url . $path, [
+            $this->httpClient->request('GET', $url.$path, [
                 'headers' => ['X-Internal-Token' => (string) $this->ssaiHubToken],
                 'timeout' => 2.0,
             ])->getStatusCode();
@@ -437,7 +437,7 @@ final class DepotHealthService
             $process = new Process(['systemctl', '--user', 'is-active', $unit]);
             $process->run();
 
-            return trim($process->getOutput()) === 'active';
+            return 'active' === trim($process->getOutput());
         } catch (\Throwable) {
             return false;
         }
@@ -449,7 +449,7 @@ final class DepotHealthService
             $process = new Process(['pgrep', '-f', $pattern]);
             $process->run();
 
-            return $process->isSuccessful() && trim($process->getOutput()) !== '';
+            return $process->isSuccessful() && '' !== trim($process->getOutput());
         } catch (\Throwable) {
             return false;
         }

@@ -33,7 +33,7 @@ final readonly class CaptureRecorder
     }
 
     /**
-     * @param array{front: string, back: string} $pair
+     * @param array{front: string, back: string}                $pair
      * @param array{left:int,top:int,width:int,height:int}|null $cropRect
      */
     /**
@@ -57,7 +57,7 @@ final readonly class CaptureRecorder
             // profile said one side; the honest thing is to leave one side.
             $sides = ['front' => $sequence, 'back' => $sequence + 1];
             $discardable = null;
-            if ($sidesPerItem === 1) {
+            if (1 === $sidesPerItem) {
                 $discardable = $pair['back'] ?? null;
                 unset($sides['back']);
             }
@@ -123,5 +123,4 @@ final readonly class CaptureRecorder
             $this->logger->warning('could not delete unused reverse scan {path}', ['path' => $path]);
         }
     }
-
 }

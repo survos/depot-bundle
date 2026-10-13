@@ -24,6 +24,6 @@ final class DepotIdentity
     {
         $label = trim((string) $this->configuredLabel);
 
-        return $label !== '' ? $label : strtolower(trim((string) gethostname()));
+        return '' !== $label ? $label : strtolower(trim((string) gethostname()));
     }
 }

@@ -32,20 +32,20 @@ final class MediaryService
                 $url = $pair[$side];
                 $urls[] = $url;
                 $context[$url] = [
-                    'dataset'   => $intakeCode,
+                    'dataset' => $intakeCode,
                     'recordKey' => $pair['accession'],
-                    'side'      => $side,
+                    'side' => $side,
                 ];
             }
         }
 
         $response = $this->mediary->request('POST', sprintf('/%s/batch', $client), [
             'json' => [
-                'client'   => $client,
-                'urls'     => $urls,
+                'client' => $client,
+                'urls' => $urls,
                 'dispatch' => true,
-                'sync'     => $sync,
-                'context'  => $context,
+                'sync' => $sync,
+                'context' => $context,
             ],
         ]);
 
