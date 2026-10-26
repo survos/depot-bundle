@@ -41,11 +41,12 @@ final readonly class ScanTriggerService
         string $tenant,
         bool $crop,
         bool $fakeScan,
+        int $sidesPerItem = 2,
     ): array {
         $outputDir = ScanPaths::outputDir($this->projectDir, $this->filesDataDir, $intakeCode);
 
         $pairs = $fakeScan
-            ? $this->scanService->pairExistingScans($outputDir)
+            ? $this->scanService->pairExistingScans($outputDir, $sidesPerItem)
             : $this->scanService->scanDuplexBatch($outputDir, null, null, $sidesPerItem);
 
         $accession = $startingAccession;

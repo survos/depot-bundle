@@ -406,7 +406,7 @@ final class ScanService
      *
      * @return list<array{front: string, back: string}>
      */
-    public function pairExistingScans(string $outputDir): array
+    public function pairExistingScans(string $outputDir, int $sidesPerItem = 2): array
     {
         $files = $this->pageFiles($outputDir);
 
